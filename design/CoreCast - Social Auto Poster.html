@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoreCast — Social Auto Poster</title>
+  <link rel="stylesheet" href="src/core.css" />
+  <style>
+    html, body { height: 100%; background: #F2F2F5; }
+    #root { height: 100vh; }
+    .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #F2F2F5; z-index: 999; transition: opacity .3s; }
+    .boot.gone { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <div class="boot" id="boot">
+    <div style="display:flex;align-items:center;gap:11px;font-family:'Poppins',sans-serif;">
+      <span style="width:38px;height:38px;border-radius:12px;background:#FF74EC;display:grid;place-items:center;box-shadow:0 10px 26px rgba(255,116,236,.32)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#18141F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+      </span>
+      <span style="font-weight:700;font-size:21px;color:#18141F;letter-spacing:-.5px">core<span style="color:#FF74EC">cast</span></span>
+    </div>
+  </div>
+
+  <template id="__bundler_thumbnail">
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="100" rx="22" fill="#FF74EC"/>
+      <g transform="translate(30 30)" fill="none" stroke="#18141F" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M40 0 0 40"/><path d="M40 0 25 40 11 25z"/>
+      </g>
+    </svg>
+  </template>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="src/icons.jsx"></script>
+  <script type="text/babel" src="src/data.jsx"></script>
+  <script type="text/babel" src="src/clients-data.jsx"></script>
+  <script type="text/babel" src="src/client-content.jsx"></script>
+  <script type="text/babel" src="src/ui.jsx"></script>
+  <script type="text/babel" src="src/analytics.jsx"></script>
+  <script type="text/babel" src="src/Previews.jsx"></script>
+  <script type="text/babel" src="src/Report.jsx"></script>
+  <script type="text/babel" src="src/Dashboard.jsx"></script>
+  <script type="text/babel" src="src/Composer.jsx"></script>
+  <script type="text/babel" src="src/Schedule.jsx"></script>
+  <script type="text/babel" src="src/AIAssistant.jsx"></script>
+  <script type="text/babel" src="src/ClientWorkspace.jsx"></script>
+  <script type="text/babel" src="src/App.jsx"></script>
+  <script>
+    // hide boot splash once React has rendered
+    const obs = new MutationObserver(() => {
+      if (document.querySelector('.app-root')) {
+        const b = document.getElementById('boot'); if (b) { b.classList.add('gone'); setTimeout(() => b.remove(), 320); }
+        obs.disconnect();
+      }
+    });
+    obs.observe(document.getElementById('root'), { childList: true, subtree: true });
+  </script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+// Production data model (README §8) — the Postgres target for the same shapes
+// the dev file-store holds. Swapping `store/index.ts` to a Prisma-backed Store
+// implementation is the only change needed to run on this schema.
+//
+//   agency → users → clients → accounts → oauth_tokens
+//   posts → post_targets (fan-out) → metrics ; posts → media_assets
+//
+// Generate the client with `npx prisma generate` once DATABASE_URL is set.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  connected
+  disconnected
+  expired
+}
+
+enum PostStatus {
+  draft
+  scheduled
+  publishing
+  published
+  failed
+}
+
+enum TargetStatus {
+  pending
+  publishing
+  published
+  failed
+  skipped
+}
+
+enum MediaType {
+  image
+  video
+}
+
+model Agency {
+  id      String   @id @default(cuid())
+  name    String
+  users   User[]
+  clients Client[]
+}
+
+model User {
+  id       String  @id @default(cuid())
+  agency   Agency  @relation(fields: [agencyId], references: [id])
+  agencyId String
+  name     String
+  role     String  @default("member")
+  posts    Post[]
+}
+
+model Client {
+  id       String    @id @default(cuid())
+  agency   Agency    @relation(fields: [agencyId], references: [id])
+  agencyId String
+  name     String
+  type     String
+  plan     String
+  color    String
+  initials String
+  accounts Account[]
+  posts    Post[]
+
+  @@index([agencyId])
+}
+
+model Account {
+  id                String        @id @default(cuid())
+  client            Client        @relation(fields: [clientId], references: [id])
+  clientId          String
+  platform          String
+  handle            String
+  followerCount     Int?
+  platformAccountId String?
+  status            AccountStatus @default(disconnected)
+  token             OAuthToken?
+  targets           PostTarget[]
+
+  // One connection per platform per client.
+  @@unique([clientId, platform])
+  @@index([clientId])
+}
+
+model OAuthToken {
+  account         Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId       String   @id
+  accessTokenEnc  String // ciphertext — never returned to the browser
+  refreshTokenEnc String?
+  scopes          String[]
+  expiresAt       DateTime?
+  updatedAt       DateTime @updatedAt
+}
+
+model Post {
+  id             String       @id @default(cuid())
+  client         Client       @relation(fields: [clientId], references: [id])
+  clientId       String
+  author         User         @relation(fields: [authorId], references: [id])
+  authorId       String
+  body           String
+  title          String?
+  status         PostStatus   @default(draft)
+  scheduledAt    DateTime? // stored in UTC
+  timezone       String? // IANA zone the user scheduled in
+  idempotencyKey String       @unique
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  targets        PostTarget[]
+  media          MediaAsset[]
+
+  @@index([clientId, status])
+  @@index([status, scheduledAt]) // scheduler scan: due posts
+}
+
+model PostTarget {
+  id             String       @id @default(cuid())
+  post           Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId         String
+  platform       String
+  account        Account      @relation(fields: [accountId], references: [id])
+  accountId      String
+  status         TargetStatus @default(pending)
+  platformPostId String?
+  error          String?
+  updatedAt      DateTime     @updatedAt
+  metrics        Metric[]
+
+  @@index([postId])
+}
+
+model MediaAsset {
+  id     String    @id @default(cuid())
+  post   Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String
+  url    String
+  type   MediaType
+  width  Int?
+  height Int?
+}
+
+model Metric {
+  id           String     @id @default(cuid())
+  postTarget   PostTarget @relation(fields: [postTargetId], references: [id], onDelete: Cascade)
+  postTargetId String
+  capturedAt   DateTime   @default(now())
+  reach        Int        @default(0)
+  engagement   Int        @default(0)
+  likes        Int        @default(0)
+  comments     Int        @default(0)
+
+  @@index([postTargetId, capturedAt])
+}

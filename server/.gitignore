@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+*.local
+# JSON dev datastore (created at runtime by the file-backed store)
+data/*.json
