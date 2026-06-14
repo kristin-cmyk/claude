@@ -30,9 +30,11 @@ export class MockAdapter implements PlatformAdapter {
   }
 
   authorizeUrl(args: { state: string; redirectUri: string }): string {
-    const u = new URL(`https://mock.local/oauth/${this.platform}/authorize`);
+    // Skip a real consent screen: redirect straight back to our own OAuth
+    // callback with a fake code so the connect flow completes end-to-end in dev.
+    const u = new URL(args.redirectUri);
     u.searchParams.set('state', args.state);
-    u.searchParams.set('redirect_uri', args.redirectUri);
+    u.searchParams.set('code', 'mock-auth-code');
     return u.toString();
   }
 

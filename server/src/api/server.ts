@@ -62,7 +62,11 @@ export function createServer() {
       // Single-agency dev seed; in prod scope by the authenticated agency.
       const agency = await store.getAgency('core-brand-marketing');
       const clients = agency ? await store.listClients(agency.id) : [];
-      res.json({ clients });
+      // Include browser-safe account views so the switcher can show connections.
+      const withAccounts = await Promise.all(
+        clients.map(async (client) => ({ ...client, accounts: await listAccountViews(client) })),
+      );
+      res.json({ clients: withAccounts });
     }),
   );
 
@@ -163,7 +167,15 @@ export function createServer() {
       const status = req.query.status as string | undefined;
       const valid = ['draft', 'scheduled', 'publishing', 'published', 'failed'];
       const posts = await listPosts(req.params.id!, valid.includes(status ?? '') ? (status as never) : undefined);
-      res.json({ posts });
+      // Attach each post's fan-out platforms + media so the calendar/queue can
+      // render icons and thumbnails without an extra request per post.
+      const withDetail = await Promise.all(
+        posts.map(async (post) => {
+          const [targets, media] = await Promise.all([store.listTargets(post.id), store.listMedia(post.id)]);
+          return { ...post, platforms: targets.map((t) => t.platform), media };
+        }),
+      );
+      res.json({ posts: withDetail });
     }),
   );
 

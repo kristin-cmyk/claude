@@ -15,28 +15,41 @@ explicit: *ship the publishing engine first; the UI is already designed.*
 | Piece | State |
 |---|---|
 | **Publishing engine** (`server/`) | ✅ Built & tested — OAuth token vault, 7 per-platform adapters behind one interface, validation, parallel fan-out publish with per-platform results, timezone-correct scheduler, §6 REST API over the §8 data model. Runs end-to-end on a mock backend; `npm test` green. |
-| **Front end** | ⏳ Next phase — the prototype in `design/` is the pixel-accurate spec; recreation wires its Composer/Connections/Schedule screens to the server's REST API. |
+| **Front end** (`web/`) | ✅ Built — React + TypeScript SPA recreating the **Composer, Connections, and Schedule** screens with the prototype's exact design tokens, wired to the live API (React Query). "Publish now / Schedule" and "Connect / Disconnect / Refresh" are real. Builds clean. |
+| **Analytics / Dashboard / AI** | ⏳ Deferred (handoff says ship publishing first, analytics last). |
 
 ## Repository layout
 
 ```
 server/          The publishing engine (Node/TypeScript). See server/README.md.
+web/             React + TypeScript SPA front end.       See web/README.md.
 design/          The original handoff: prototype source + spec (reference only).
 ```
 
 ## Getting started
 
+Two processes — the API and the web app:
+
 ```bash
+# 1. API (terminal A)
 cd server
 npm install
 npm run seed     # load CORE's real clients (Trawick Homes, Top Shelf, NSSC, …)
-npm run dev      # API on :4000, mock publishing backend — publish/schedule work
-npm test
+npm run dev      # http://localhost:4000  (mock backend — publish/schedule work)
+
+# 2. Web app (terminal B)
+cd web
+npm install
+npm run dev      # http://localhost:3000  → open this
 ```
 
-See [`server/README.md`](server/README.md) for the architecture, the
-**direct-API vs aggregator** decision (handoff §12.1), the full endpoint list,
-and what's intentionally stubbed pending platform approvals.
+Pick a client, write a post, hit **Publish now** (watch the per-platform
+results) or **Schedule** it (see it in the Calendar/Queue). On Connections,
+**Connect** runs the real OAuth round-trip (instant against the mock backend).
+
+See [`server/README.md`](server/README.md) for the back-end architecture, the
+**direct-API vs aggregator** decision (handoff §12.1), and the endpoint list;
+[`web/README.md`](web/README.md) for the front-end structure.
 
 ## Key decisions still owned by the team
 
